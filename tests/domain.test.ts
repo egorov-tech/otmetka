@@ -58,3 +58,16 @@ test('стартовые данные: у монтажных принятых и
   for (const j of s.joints.filter(x => x.place === 'field' && x.status !== 'open')) assert.equal(d.waitsFor(s, { ...j, status: 'open' }).length, 0, j.id)
   for (const l of s.lines.filter(x => x.test)) assert.ok(d.jointsOf(s, l.id).every(j => j.status === 'accepted'))
 })
+test('контроль и испытание пишут в журнал, отказ не пишет ничего', () => {
+  const s = createSeed(), n = s.events.length
+  assert.match(d.inspect(s, 'Т1-104/8', true, '', 'Л', at).events[0]!.text, /принят/)
+  assert.match(d.inspect(s, 'Т1-104/8', false, 'Поры', 'Л', at).events[0]!.text, /ремонт: Поры/)
+  assert.match(d.testLine(s, 'Т2-087', 1.6, 10, 'М', at).events[0]!.text, /испытана/)
+  assert.throws(() => d.testLine(s, 'Т2-087', 1, 10, 'М', at))
+  assert.throws(() => d.inspect(s, 'Т1-104/8', false, '', 'Л', at))
+  assert.equal(s.events.length, n)
+})
+test('ремонты стоят выше остальных, среди ремонтов первым самый давний', () => {
+  const s = d.inspect(createSeed(), 'Т1-104/8', false, 'Поры', 'Л', at), f = d.front(s, TODAY)
+  assert.deepEqual(f.slice(0, 2).map(r => r.id), ['Т1-104/5', 'Т1-104/8'])
+})
